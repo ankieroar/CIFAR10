@@ -18,6 +18,9 @@ Dự án Deep Learning phân loại 10 lớp ảnh màu thực tế từ bộ d�
 
 ```text
 cifar10/
+├── app/
+│   ├── app.py                  # Web server cơ bản (dùng sẵn http.server, không cần cài thêm thư viện)
+│   └── index.html              # Giao diện web gửi nhiều ảnh, dự đoán Top-1 và đánh dấu Đúng / Sai
 ├── notebooks/
 │   └── cifar10_tinycnn.ipynb   # Notebook hoàn chỉnh (5 ô code + 7 ô Markdown) để chạy trên Kaggle
 ├── src/
@@ -63,7 +66,13 @@ py -m pip install torch torchvision --index-url https://download.pytorch.org/whl
 - Vào mục **[Releases](https://github.com/ankieroar/CIFAR10/releases)** của repo, tải file **`cifar10_cnn.pth`**.
 - Tạo thư mục `outputs` trong thư mục dự án và đặt file vào `outputs/cifar10_cnn.pth`.
 
-#### Bước 3: Chạy dự đoán một ảnh bất kỳ
+#### Bước 3: Chạy dự đoán bằng giao diện Web *(Khuyên dùng — gửi nhiều ảnh cùng lúc)*
+```powershell
+py app/app.py
+```
+Sau đó mở trình duyệt tại **`http://127.0.0.1:5000`** *(hoặc chạy `py app/app.py --open` để tự mở trình duyệt)*. Bạn có thể kéo thả nhiều ảnh cùng lúc, xem **1 nhãn dự đoán cao nhất** cho mỗi ảnh và bấm **Đúng / Sai** để thống kê độ chính xác thực tế.
+
+#### Hoặc chạy dự đoán 1 ảnh qua dòng lệnh (CLI)
 > Nếu đường dẫn ảnh có dấu cách, nhớ bọc trong dấu ngoặc kép `"..."`.
 
 ```powershell

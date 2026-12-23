@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CIFAR-10 TinyCNN — Dự Đoán Nhiều Ảnh</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --border: #dfe5ef;
+      --text: #182230;
+      --muted: #607087;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --ok: #16a34a;
+      --ok-bg: #dcfce7;
+      --err: #dc2626;
+      --err-bg: #fee2e2;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 28px 16px 48px;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    header h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .classes-pill {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 6px 12px;
+      background: #eef2ff;
+      color: #3730a3;
+      border-radius: 999px;
+      font-size: 0.82rem;
+    }
+
+    /* Khu vực kéo thả & chọn nhiều ảnh */
+    .upload-zone {
+      background: var(--surface);
+      border: 2px dashed #b6c5dc;
+      border-radius: var(--radius);
+      padding: 32px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      margin-bottom: 20px;
+    }
+
+    .upload-zone:hover,
+    .upload-zone.dragover {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .upload-zone strong {
+      display: block;
+      font-size: 1.05rem;
+      margin-bottom: 6px;
+    }
+
+    .upload-zone span {
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .upload-actions {
+      margin-top: 14px;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 16px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: transform 0.08s, background 0.15s, opacity 0.15s;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-ghost {
+      background: #eef2f7;
+      color: var(--text);
+    }
+
+    .btn-ghost:hover {
+      background: #e2e8f0;
+    }
+
+    /* Thanh thống kê tổng hợp */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .stat-value {
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .stat-ok .stat-value { color: var(--ok); }
+    .stat-err .stat-value { color: var(--err); }
+    .stat-acc .stat-value { color: var(--primary); }
+
+    /* Thông báo trạng thái */
+    .status-banner {
+      display: none;
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-bottom: 18px;
+      font-size: 0.9rem;
+      background: #eff6ff;
+      color: #1e40af;
+      border: 1px solid #bfdbfe;
+    }
+
+    .status-banner.error {
+      background: var(--err-bg);
+      color: #991b1b;
+      border-color: #fecaca;
+    }
+
+    /* Lưới hiển thị các thẻ ảnh */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .card.marked-correct {
+      border-color: var(--ok);
+      box-shadow: 0 4px 14px rgba(22, 163, 74, 0.14);
+    }
+
+    .card.marked-wrong {
+      border-color: var(--err);
+      box-shadow: 0 4px 14px rgba(220, 38, 38, 0.14);
+    }
+
+    .remove-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border-radius: 50%;
+      background: rgba(24, 34, 48, 0.68);
+      color: #fff;
+      font-size: 1rem;
+      line-height: 28px;
+      text-align: center;
+    }
+
+    .remove-btn:hover {
+      background: rgba(24, 34, 48, 0.9);
+    }
+
+    .thumb-wrap {
+      width: 100%;
+      height: 180px;
+      background: #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .thumb-wrap img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .card-body {
+      padding: 12px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .file-name {
+      font-size: 0.8rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pred-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pred-label {
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .pred-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .pred-conf {
+      background: #dbeafe;
+      color: #1e40af;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 4px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .pred-error {
+      color: var(--err);
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .feedback-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: auto;
+    }
+
+    .btn-correct,
+    .btn-wrong {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 0.88rem;
+    }
+
+    .btn-correct:hover {
+      background: var(--ok-bg);
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+
+    .btn-wrong:hover {
+      background: var(--err-bg);
+      border-color: var(--err);
+      color: var(--err);
+    }
+
+    .btn-correct.active {
+      background: var(--ok);
+      border-color: var(--ok);
+      color: #fff;
+    }
+
+    .btn-wrong.active {
+      background: var(--err);
+      border-color: var(--err);
+      color: #fff;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      padding: 36px 12px;
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Phân Loại Ảnh CIFAR-10 (TinyCNN)</h1>
+      <p>Gửi một hoặc nhiều ảnh lên để AI dự đoán 1 nhãn có xác suất cao nhất, sau đó đánh dấu <strong>Đúng</strong> hoặc <strong>Sai</strong>.</p>
+      <div class="classes-pill">
+        10 lớp hỗ trợ: Máy bay · Ô tô · Chim · Mèo · Hươu · Chó · Ếch · Ngựa · Tàu thủy · Xe tải
+      </div>
+    </header>
+
+    <div id="uploadZone" class="upload-zone">
+      <strong>Kéo thả nhiều ảnh vào đây hoặc bấm để chọn ảnh</strong>
+      <span>Hỗ trợ JPG, PNG, WEBP, BMP... Có thể chọn nhiều ảnh cùng lúc.</span>
+      <input id="fileInput" type="file" accept="image/*" multiple hidden />
+      <div class="upload-actions">
+        <button id="pickBtn" type="button" class="btn-primary">Chọn ảnh</button>
+        <button id="clearBtn" type="button" class="btn-ghost">Xóa tất cả</button>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-box">
+        <div class="stat-label">Tổng số ảnh</div>
+        <div id="statTotal" class="stat-value">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Đã đánh giá</div>
+        <div id="statJudged" class="stat-value">0</div>
+      </div>
+      <div class="stat-box stat-ok">
+        <div class="stat-label">Đúng</div>
+        <div id="statCorrect" class="stat-value">0</div>
+      </div>
+      <div class="stat-box stat-err">
+        <div class="stat-label">Sai</div>
+        <div id="statWrong" class="stat-value">0</div>
+      </div>
+      <div class="stat-box stat-acc">
+        <div class="stat-label">Độ chính xác thực tế</div>
+        <div id="statAcc" class="stat-value">—</div>
+      </div>
+    </div>
+
+    <div id="statusBanner" class="status-banner"></div>
+
+    <div id="cardsGrid" class="grid"></div>
+    <div id="emptyState" class="empty-state">Chưa có ảnh nào. Hãy chọn hoặc kéo thả ảnh vào khung phía trên để bắt đầu dự đoán.</div>
+  </div>
+
+  <script>
+    const uploadZone = document.getElementById("uploadZone");
+    const fileInput = document.getElementById("fileInput");
+    const pickBtn = document.getElementById("pickBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const cardsGrid = document.getElementById("cardsGrid");
+    const emptyState = document.getElementById("emptyState");
+    const statusBanner = document.getElementById("statusBanner");
+
+    const statTotal = document.getElementById("statTotal");
+    const statJudged = document.getElementById("statJudged");
+    const statCorrect = document.getElementById("statCorrect");
+    const statWrong = document.getElementById("statWrong");
+    const statAcc = document.getElementById("statAcc");
+
+    // Danh sách trạng thái các ảnh đang hiển thị trên màn hình
+    let items = [];
+    let nextId = 1;
+
+    function showStatus(message, isError = false) {
+      if (!message) {
+        statusBanner.style.display = "none";
+        return;
+      }
+      statusBanner.textContent = message;
+      statusBanner.classList.toggle("error", isError);
+      statusBanner.style.display = "block";
+    }
+
+    function readFileAsDataURL(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error("Không đọc được file: " + file.name));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function updateStats() {
+      const total = items.length;
+      const correct = items.filter((it) => it.feedback === "correct").length;
+      const wrong = items.filter((it) => it.feedback === "wrong").length;
+      const judged = correct + wrong;
+
+      statTotal.textContent = total;
+      statJudged.textContent = judged;
+      statCorrect.textContent = correct;
+      statWrong.textContent = wrong;
+      statAcc.textContent = judged > 0 ? `${((correct / judged) * 100).toFixed(1)}%` : "—";
+      emptyState.style.display = total === 0 ? "block" : "none";
+    }
+
+    function renderCards() {
+      cardsGrid.innerHTML = "";
+
+      for (const item of items) {
+        const card = document.createElement("div");
+        card.className = "card";
+        if (item.feedback === "correct") card.classList.add("marked-correct");
+        if (item.feedback === "wrong") card.classList.add("marked-wrong");
+
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.className = "remove-btn";
+        removeBtn.title = "Xóa ảnh này";
+        removeBtn.textContent = "×";
+        removeBtn.addEventListener("click", () => {
+          items = items.filter((x) => x.id !== item.id);
+          renderCards();
+        });
+
+        const thumbWrap = document.createElement("div");
+        thumbWrap.className = "thumb-wrap";
+        const img = document.createElement("img");
+        img.src = item.dataUrl;
+        img.alt = item.name;
+        thumbWrap.appendChild(img);
+
+        const body = document.createElement("div");
+        body.className = "card-body";
+
+        const nameEl = document.createElement("div");
+        nameEl.className = "file-name";
+        nameEl.title = item.name;
+        nameEl.textContent = item.name;
+        body.appendChild(nameEl);
+
+        if (item.loading) {
+          const loadingEl = document.createElement("div");
+          loadingEl.className = "pred-box";
+          loadingEl.textContent = "Đang dự đoán...";
+          body.appendChild(loadingEl);
+        } else if (item.error) {
+          const errEl = document.createElement("div");
+          errEl.className = "pred-error";
+          errEl.textContent = item.error;
+          body.appendChild(errEl);
+        } else if (item.prediction) {
+          const predBox = document.createElement("div");
+          predBox.className = "pred-box";
+
+          const labelWrap = document.createElement("div");
+          const labelMain = document.createElement("div");
+          labelMain.className = "pred-label";
+          labelMain.textContent = item.prediction.label_vi;
+          const labelSub = document.createElement("div");
+          labelSub.className = "pred-sub";
+          labelSub.textContent = item.prediction.label;
+          labelWrap.appendChild(labelMain);
+          labelWrap.appendChild(labelSub);
+
+          const confBadge = document.createElement("span");
+          confBadge.className = "pred-conf";
+          confBadge.textContent = `${item.prediction.confidence.toFixed(1)}%`;
+
+          predBox.appendChild(labelWrap);
+          predBox.appendChild(confBadge);
+          body.appendChild(predBox);
+
+          // Hai nút cho người dùng đánh giá Đúng hoặc Sai
+          const fbRow = document.createElement("div");
+          fbRow.className = "feedback-row";
+
+          const btnCorrect = document.createElement("button");
+          btnCorrect.type = "button";
+          btnCorrect.className = "btn-correct" + (item.feedback === "correct" ? " active" : "");
+          btnCorrect.textContent = "✓ Đúng";
+          btnCorrect.addEventListener("click", () => {
+            item.feedback = item.feedback === "correct" ? null : "correct";
+            renderCards();
+          });
+
+          const btnWrong = document.createElement("button");
+          btnWrong.type = "button";
+          btnWrong.className = "btn-wrong" + (item.feedback === "wrong" ? " active" : "");
+          btnWrong.textContent = "✗ Sai";
+          btnWrong.addEventListener("click", () => {
+            item.feedback = item.feedback === "wrong" ? null : "wrong";
+            renderCards();
+          });
+
+          fbRow.appendChild(btnCorrect);
+          fbRow.appendChild(btnWrong);
+          body.appendChild(fbRow);
+        }
+
+        card.appendChild(removeBtn);
+        card.appendChild(thumbWrap);
+        card.appendChild(body);
+        cardsGrid.appendChild(card);
+      }
+
+      updateStats();
+    }
+
+    async function handleFiles(fileList) {
+      const files = Array.from(fileList).filter((f) => f.type.startsWith("image/"));
+      if (files.length === 0) {
+        showStatus("Vui lòng chọn ít nhất 1 file ảnh hợp lệ.", true);
+        return;
+      }
+
+      showStatus(`Đang xử lý và dự đoán ${files.length} ảnh...`);
+
+      const newItems = [];
+      for (const file of files) {
+        try {
+          const dataUrl = await readFileAsDataURL(file);
+          newItems.push({
+            id: String(nextId++),
+            name: file.name,
+            dataUrl,
+            loading: true,
+            prediction: null,
+            error: null,
+            feedback: null,
+          });
+        } catch (err) {
+          newItems.push({
+            id: String(nextId++),
+            name: file.name,
+            dataUrl: "",
+            loading: false,
+            prediction: null,
+            error: err.message,
+            feedback: null,
+          });
+        }
+      }
+
+      items = [...newItems, ...items];
+      renderCards();
+
+      const payloadImages = newItems
+        .filter((it) => it.loading)
+        .map((it) => ({ id: it.id, name: it.name, data: it.dataUrl }));
+
+      if (payloadImages.length === 0) {
+        showStatus("Không có ảnh hợp lệ để dự đoán.", true);
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ images: payloadImages }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || "Lỗi server khi dự đoán");
+        }
+
+        const predMap = new Map(data.predictions.map((p) => [p.id, p]));
+        for (const it of newItems) {
+          if (!it.loading) continue;
+          it.loading = false;
+          const result = predMap.get(it.id);
+          if (!result) {
+            it.error = "Không nhận được kết quả dự đoán";
+          } else if (result.error) {
+            it.error = result.error;
+          } else {
+            it.prediction = result;
+          }
+        }
+
+        showStatus(`Đã dự đoán xong ${payloadImages.length} ảnh. Hãy bấm Đúng hoặc Sai trên từng ảnh để thống kê.`);
+      } catch (err) {
+        for (const it of newItems) {
+          if (it.loading) {
+            it.loading = false;
+            it.error = err.message;
+          }
+        }
+        showStatus(`Lỗi: ${err.message}`, true);
+      }
+
+      renderCards();
+    }
+
+    pickBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      fileInput.click();
+    });
+
+    uploadZone.addEventListener("click", () => fileInput.click());
+
+    fileInput.addEventListener("change", (e) => {
+      if (e.target.files.length > 0) {
+        handleFiles(e.target.files);
+        fileInput.value = "";
+      }
+    });
+
+    clearBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      items = [];
+      showStatus("");
+      renderCards();
+    });
+
+    uploadZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      uploadZone.classList.add("dragover");
+    });
+
+    uploadZone.addEventListener("dragleave", () => {
+      uploadZone.classList.remove("dragover");
+    });
+
+    uploadZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      uploadZone.classList.remove("dragover");
+      if (e.dataTransfer.files.length > 0) {
+        handleFiles(e.dataTransfer.files);
+      }
+    });
+
+    updateStats();
+  </script>
+</body>
+</html>
