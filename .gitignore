@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Dataset (tự động tải lại bằng torchvision)
+data/
+
+# File trọng số nặng (bỏ comment dòng dưới nếu muốn commit model lên Git)
+# outputs/*.pth
+
+# OS
+.DS_Store
+Thumbs.db
