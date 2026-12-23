@@ -1,102 +1,92 @@
-# Phân Loại Ảnh Màu CIFAR-10 Bằng CNN (PyTorch trên Kaggle)
+# Phân Loại Ảnh Màu CIFAR-10 Bằng CNN (PyTorch)
 
-Dự án Deep Learning phân loại 10 lớp ảnh màu thực tế từ bộ dữ liệu **CIFAR-10** ($32 \times 32$ pixel, 3 kênh RGB) bằng mạng tích chập gọn nhẹ **`TinyCNN`** viết trên **PyTorch**, tối ưu để chạy nhanh trong **1–2 phút** trên GPU miễn phí của Kaggle (**GPU T4 x2**).
+Dự án Deep Learning phân loại 10 lớp ảnh màu thực tế từ bộ dữ liệu **CIFAR-10** ($32 \times 32$ pixel, 3 kênh RGB) bằng mạng tích chập gọn nhẹ **`TinyCNN`** viết trên **PyTorch**, chạy nhanh trong **1–2 phút** trên GPU miễn phí của Kaggle (**GPU T4 x2**).
 
 ---
 
-## 1. Tổng Quan Bài Toán
-- **Bộ dữ liệu:** `torchvision.datasets.CIFAR10` gồm **50.000 ảnh train** và **10.000 ảnh test**, tải tự động bằng 1 dòng lệnh.
+## 1. Tổng Quan & Kiến Trúc Mô Hình
+- **Bộ dữ liệu:** `torchvision.datasets.CIFAR10` (**50.000** ảnh train, **10.000** ảnh test).
 - **10 lớp phân loại:** `plane`, `car`, `bird`, `cat`, `deer`, `dog`, `frog`, `horse`, `ship`, `truck`.
-- **Vì sao dùng CNN thay cho Machine Learning truyền thống?** Ảnh màu CIFAR-10 có nền phức tạp, nhiều góc chụp và điều kiện ánh sáng khác nhau. Các tầng tích chập (`nn.Conv2d`) giúp mô hình tự động học đặc trưng không gian (cạnh, hình khối, màu sắc) thay vì phải trích xuất thủ công.
+- **Kiến trúc `TinyCNN`** (tổng cộng **545,098** tham số):
+  - **Features:** `Conv2d(3→32, 3×3)` + `ReLU` + `MaxPool2d(2,2)` → `Conv2d(32→64, 3×3)` + `ReLU` + `MaxPool2d(2,2)`
+  - **Classifier:** `Flatten()` → `Linear(4096→128)` + `ReLU` → `Linear(128→10)`
+- **Huấn luyện mặc định:** `CrossEntropyLoss`, `Adam(lr=0.001)`, `batch_size=64`, `epochs=8`.
 
 ---
 
-## 2. Cấu Trúc Thư Mục Dự Án
+## 2. Cấu Trúc Thư Mục Repo
 
 ```text
 cifar10/
 ├── notebooks/
-│   └── cifar10_tinycnn.ipynb   # Kaggle Notebook hoàn chỉnh (5 ô code + 7 ô Markdown giải thích)
+│   └── cifar10_tinycnn.ipynb   # Notebook hoàn chỉnh (5 ô code + 7 ô Markdown) để chạy trên Kaggle
 ├── src/
 │   ├── __init__.py
 │   ├── model.py                # Định nghĩa kiến trúc TinyCNN & danh sách 10 lớp CLASSES
-│   ├── train.py                # Script chạy full pipeline trên local (train, eval, vẽ biểu đồ, lưu model)
-│   └── predict.py              # Script suy luận (inference) dự đoán ảnh bất kỳ từ file .pth
-├── outputs/                    # Chứa trọng số & ảnh kết quả sau khi chạy (cifar10_cnn.pth, *.png)
-├── requirements.txt            # Thư viện Python cần thiết khi chạy local
-├── .gitignore                  # Bỏ qua thư mục data/ và cache khi đẩy lên Git
-├── plan.md                     # Kế hoạch dự án, khung code & checklist theo dõi tiến độ
-└── README.md                   # Tài liệu hướng dẫn sử dụng dự án
+│   ├── train.py                # Script train & đánh giá trên máy local (tùy chọn)
+│   └── predict.py              # Script dự đoán nhãn cho 1 ảnh bất kỳ từ file .pth
+├── requirements.txt            # Các thư viện Python cần thiết khi chạy local
+├── .gitignore                  # Bỏ qua data/, outputs/ (trọng số .pth sẽ tải từ GitHub Releases)
+├── plan.md                     # Kế hoạch dự án, khung code & checklist
+└── README.md                   # Hướng dẫn cài đặt và chạy dự án
 ```
 
----
-
-## 3. Kiến Trúc Mô Hình `TinyCNN`
-
-Tổng số tham số huấn luyện: **545,098** tham số.
-
-| Khối | Tầng (Layer) | Đầu vào | Đầu ra | Tham số |
-| :--- | :--- | :--- | :--- | ---: |
-| **Features** | `Conv2d(3, 32, kernel_size=3, padding=1)` + `ReLU` | `(3, 32, 32)` | `(32, 32, 32)` | 896 |
-| | `MaxPool2d(2, 2)` | `(32, 32, 32)` | `(32, 16, 16)` | 0 |
-| | `Conv2d(32, 64, kernel_size=3, padding=1)` + `ReLU` | `(32, 16, 16)` | `(64, 16, 16)` | 18,496 |
-| | `MaxPool2d(2, 2)` | `(64, 16, 16)` | `(64, 8, 8)` | 0 |
-| **Classifier** | `Flatten()` | `(64, 8, 8)` | `(4096,)` | 0 |
-| | `Linear(4096, 128)` + `ReLU` | `(4096,)` | `(128,)` | 524,416 |
-| | `Linear(128, 10)` | `(128,)` | `(10,)` | 1,290 |
-
-- **Hàm mất mát:** `nn.CrossEntropyLoss()`
-- **Bộ tối ưu:** `torch.optim.Adam(model.parameters(), lr=0.001)`
-- **Cấu hình mặc định:** `batch_size = 64`, `epochs = 8`, chuẩn hóa ảnh về `[-1, 1]` bằng `Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5))`.
+> **Lưu ý:** Thư mục `outputs/` không lưu trực tiếp trên GitHub để giữ repo nhẹ và sạch; khi chạy `src/train.py` hoặc tải trọng số từ **GitHub Releases**, bạn đặt file `cifar10_cnn.pth` vào `outputs/cifar10_cnn.pth`.
 
 ---
 
-## 4. Hướng Dẫn Chạy Dự Án
+## 3. Hướng Dẫn Chạy Dự Án
 
-### Cách 1: Chạy trên Kaggle Notebook *(Khuyên dùng — 1–2 phút)*
-1. Đăng nhập [Kaggle](https://www.kaggle.com/) (tài khoản đã xác minh số điện thoại).
-2. Tạo Notebook mới → chọn **File → Import Notebook** → tải lên file [`notebooks/cifar10_tinycnn.ipynb`](notebooks/cifar10_tinycnn.ipynb).
-3. Ở thanh **Settings / Session options** bên phải:
+### Cách 1: Chạy nhanh trên Kaggle Notebook *(Khuyên dùng để train — 1–2 phút)*
+1. Tải file [`notebooks/cifar10_tinycnn.ipynb`](notebooks/cifar10_tinycnn.ipynb) về máy *(hoặc clone repo)*.
+2. Đăng nhập [Kaggle](https://www.kaggle.com/) (đã xác minh SĐT) → **Create → New Notebook**.
+3. Chọn **File → Import Notebook** → tab **Notebook (Upload)** → chọn file `cifar10_tinycnn.ipynb` vừa tải.
+4. Ở thanh **Settings** bên phải:
    - **Accelerator:** chọn **`GPU T4 x2`** (hoặc `GPU P100`).
    - **Internet:** bật **`On`**.
-4. Điền tên thành viên nhóm vào ô Markdown đầu tiên.
-5. Nhấn **Run All** để chạy lần lượt 5 ô code, kiểm tra biểu đồ Loss và 8 ảnh dự đoán mẫu.
-6. Nhấn **Save Version → Save & Run All (Commit)** để xuất bản bản nộp hoàn chỉnh, sau đó chỉnh **Share** theo yêu cầu giảng viên.
+5. Bấm **Run → Run all** để chạy 5 ô code, xem `Test Accuracy`, biểu đồ `loss_curve.png`, ảnh dự đoán `sample_predictions.png` và xuất `cifar10_cnn.pth`.
 
-### Cách 2: Chạy trên máy Local (Python)
-Cài đặt thư viện cần thiết:
-```bash
-pip install -r requirements.txt
+---
+
+### Cách 2: Dự đoán ảnh trên máy Local (Windows dùng `py`)
+
+#### Bước 1: Cài đặt thư viện
+> Trên Windows nên dùng `py` (Python Launcher) thay cho `python` hoặc `pip` trực tiếp để tránh lỗi alias của Microsoft Store.
+
+```powershell
+py -m pip install Pillow
+py -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+```
+*(Nếu muốn chạy cả train & vẽ biểu đồ trên local thì cài đầy đủ bằng: `py -m pip install -r requirements.txt`)*
+
+#### Bước 2: Tải trọng số đã huấn luyện
+- Vào mục **[Releases](https://github.com/ankieroar/CIFAR10/releases)** của repo, tải file **`cifar10_cnn.pth`**.
+- Tạo thư mục `outputs` trong thư mục dự án và đặt file vào `outputs/cifar10_cnn.pth`.
+
+#### Bước 3: Chạy dự đoán một ảnh bất kỳ
+> Nếu đường dẫn ảnh có dấu cách, nhớ bọc trong dấu ngoặc kép `"..."`.
+
+```powershell
+py src/predict.py --image "path/to/image.jpg" --weights outputs/cifar10_cnn.pth --top-k 3
 ```
 
-Huấn luyện và đánh giá mô hình:
-```bash
-python src/train.py --epochs 8 --batch-size 64 --lr 0.001 --output-dir outputs
-```
-
-Sau khi chạy xong, các kết quả sẽ nằm trong thư mục `outputs/`:
-- `outputs/cifar10_cnn.pth` — trọng số mô hình đã lưu.
-- `outputs/loss_curve.png` — biểu đồ `Training Loss` theo từng epoch.
-- `outputs/sample_predictions.png` — 8 ảnh màu mẫu kèm nhãn thật & nhãn dự đoán.
-
-Dự đoán thử một ảnh bất kỳ bằng trọng số đã huấn luyện:
-```bash
-python src/predict.py --image path/to/image.jpg --weights outputs/cifar10_cnn.pth --top-k 3
+Ví dụ:
+```powershell
+py src/predict.py --image "D:\AnhTest\con meo.jpg" --weights outputs/cifar10_cnn.pth --top-k 3
 ```
 
 ---
 
-## 5. Kết Quả Thực Nghiệm *(Cập nhật sau khi chạy trên Kaggle)*
-
-| Hạng mục | Giá trị |
-| :--- | :--- |
-| Phần cứng | Kaggle GPU Tesla T4 x2 (CUDA 13.0) |
-| Số Epochs | 8 |
-| Thời gian huấn luyện | *(Điền sau khi chạy Ô code 4)* |
-| Test Accuracy | *(Điền sau khi chạy Ô code 5, kỳ vọng ~65%–75%)* |
-| Trọng số đã lưu | `outputs/cifar10_cnn.pth` |
+### Cách 3: Tự train lại trên máy Local *(Nếu không dùng Kaggle)*
+```powershell
+py src/train.py --epochs 8 --batch-size 64 --lr 0.001 --output-dir outputs
+```
+Sau khi chạy xong, kết quả được lưu vào `outputs/`:
+- `outputs/cifar10_cnn.pth` — trọng số mô hình
+- `outputs/loss_curve.png` — biểu đồ Training Loss
+- `outputs/sample_predictions.png` — 8 ảnh test kèm nhãn thật & nhãn dự đoán
 
 ---
 
-## 6. Ghi Chú & Tài Liệu Liên Quan
-- Xem chi tiết lộ trình thực hiện, phân công nhóm, tiến độ hiện tại và bộ câu hỏi vấn đáp tại [`plan.md`](plan.md).
+## 4. Tài Liệu Tham Khảo Nội Bộ
+- Chi tiết lộ trình làm bài, phân công nhóm và câu hỏi vấn đáp xem tại [`plan.md`](plan.md).

@@ -12,8 +12,8 @@ venv/
 # Dataset (tự động tải lại bằng torchvision)
 data/
 
-# File trọng số nặng (bỏ comment dòng dưới nếu muốn commit model lên Git)
-# outputs/*.pth
+# Thư mục kết quả (trọng số & biểu đồ được lưu cục bộ hoặc phát hành qua GitHub Releases)
+outputs/
 
 # OS
 .DS_Store

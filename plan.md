@@ -7,17 +7,6 @@
 
 ---
 
-## 0. Trạng Thái Tiến Độ Hiện Tại (Cập nhật ngày 23/12/2026)
-
-| Hạng mục | Trạng thái | Chi tiết |
-| :--- | :--- | :--- |
-| **Thiết lập Kaggle & GPU** | ✅ Đã xong | Đã xác minh SĐT, bật `GPU T4 x2`, chạy `!nvidia-smi` xác nhận 2x Tesla T4 (CUDA 13.0). |
-| **Khung dự án & mã nguồn local** | ✅ Đã xong | Đã tạo hoàn chỉnh `notebooks/cifar10_tinycnn.ipynb`, `src/model.py`, `src/train.py`, `src/predict.py`, `requirements.txt`, `.gitignore`, `README.md`. |
-| **Chạy huấn luyện & đánh giá trên Kaggle** | ⏳ Cần thực hiện trên Kaggle | Import `notebooks/cifar10_tinycnn.ipynb` lên Kaggle, bật `Internet: On`, chạy Ô code 1–5 và ghi lại kết quả Accuracy. |
-| **Chốt bài nộp & vấn đáp** | ⏳ Chờ hoàn tất | Điền tên nhóm & kết quả vào phần Kết luận, bấm `Save Version (Save & Run All)`, chia sẻ link và ôn mục 8. |
-
----
-
 ## 2. Checklist Đáp Ứng Yêu Cầu Môn Học
 - [x] Có tài khoản Kaggle (đã xác minh số điện thoại để bật GPU & Internet).
 - [x] Tạo Notebook, bật bộ tăng tốc **GPU T4 x2** (hoặc P100) và bật **Internet** *(đã bật thành công GPU T4 x2; kiểm tra lại nút `Internet: On` trước khi chạy Ô code 2)*.
@@ -88,14 +77,14 @@ cifar10/
 │   ├── model.py                # Class TinyCNN (545,098 tham số) & danh sách 10 lớp CLASSES
 │   ├── train.py                # Script huấn luyện, đánh giá & lưu biểu đồ/trọng số trên local
 │   └── predict.py              # Script dự đoán nhãn ảnh bất kỳ từ file .pth
-├── outputs/                    # Thư mục lưu kết quả sau khi chạy (trọng số, biểu đồ, ảnh demo)
+├── outputs/                    # Tự động tạo ở local khi chạy train hoặc tải từ GitHub Releases (đã ignore trên Git)
 │   ├── cifar10_cnn.pth         # Trọng số mô hình sau khi huấn luyện
 │   ├── loss_curve.png          # Biểu đồ hàm mất mát theo epoch
 │   └── sample_predictions.png  # Ảnh minh họa kết quả dự đoán
 ├── requirements.txt            # Danh sách thư viện Python cần thiết
-├── .gitignore                  # Quy tắc bỏ qua file tạm & dataset
-├── README.md                   # Hướng dẫn chạy, kiến trúc mô hình, kết quả đạt được
-└── plan.md                     # File kế hoạch & theo dõi tiến độ này
+├── .gitignore                  # Quy tắc bỏ qua file tạm, dataset & outputs/
+├── README.md                   # Hướng dẫn chạy & kiến trúc mô hình
+└── plan.md                     # File kế hoạch & checklist này
 ```
 
 ### 6.2. Khung 5 ô code mẫu cho Kaggle Notebook
@@ -263,7 +252,7 @@ print("Đã lưu mô hình: cifar10_cnn.pth")
 ### Giai đoạn 0: Chuẩn bị khung dự án & mã nguồn local *(Đã hoàn tất)*
 - [x] Tạo Notebook hoàn chỉnh [`notebooks/cifar10_tinycnn.ipynb`](notebooks/cifar10_tinycnn.ipynb) gồm đủ 5 ô code + 7 ô Markdown giải thích và phần Kết luận mẫu.
 - [x] Tạo bộ script Python tái sử dụng tại [`src/model.py`](src/model.py), [`src/train.py`](src/train.py), [`src/predict.py`](src/predict.py).
-- [x] Tạo [`requirements.txt`](requirements.txt), [`.gitignore`](.gitignore) và thư mục `outputs/`.
+- [x] Tạo [`requirements.txt`](requirements.txt) và [`.gitignore`](.gitignore) (bỏ qua `data/` và `outputs/` trên Git).
 - [x] Kiểm tra cú pháp toàn bộ file `.py` và cấu trúc JSON / code của `.ipynb` không lỗi.
 - [x] Viết hoàn chỉnh [`README.md`](README.md).
 
@@ -297,7 +286,7 @@ print("Đã lưu mô hình: cifar10_cnn.pth")
 - [ ] Điền số liệu thực tế (`Test Accuracy`, thời gian chạy, lớp dễ nhầm) vào ô Markdown **Kết luận** và mục 5 của `README.md`.
 - [ ] Chọn **Save Version** → **Save & Run All (Commit)** để xuất bản Notebook sạch không lỗi.
 - [ ] Chỉnh quyền chia sẻ (Share → Public hoặc link theo yêu cầu giảng viên) và kiểm tra mở link ẩn danh xem có thấy đủ output không.
-- [ ] *(Tùy chọn)* Tải `cifar10_cnn.pth`, `loss_curve.png`, `sample_predictions.png` từ Kaggle về thư mục `outputs/` local để lưu trữ và thử `python src/predict.py`.
+- [ ] *(Tùy chọn)* Tải `cifar10_cnn.pth`, `loss_curve.png`, `sample_predictions.png` từ Kaggle về thư mục `outputs/` local để lưu trữ và thử `py src/predict.py`.
 
 ### Giai đoạn 6: Chuẩn bị vấn đáp trước khi lên lớp (5 phút)
 - [ ] Cả nhóm đọc lại mục **8. Bộ Câu Hỏi Vấn Đáp Nhanh** bên dưới.
